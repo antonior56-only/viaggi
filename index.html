@@ -381,8 +381,7 @@ nav button:hover{background:var(--soft);color:var(--tx)}nav button.on{background
 @media print{.stop-done-toggle,.cascade-bar,.wa-btn,.first-leg-maps-btn,.delay-actions{display:none!important}}
 
 </style>
-<script defer src="https://cloud.umami.is/script.js" data-website-id="9b546cab-0f19-4f64-a291-251e012aa591"></script>
-<script src="/_aistudio-iframe.js?v=29045eb3"></script></head><body>
+</head><body>
  <header><button class="brand-home" type="button" aria-label="Home: riepilogo del viaggio" onclick="navigateTab('home',{scroll:true})"><span>🧭 I miei viaggi</span><small id="sub">Scegli una destinazione qualsiasi e pianifica</small></button><div class="header-actions"><button type="button" aria-label="Apri Viaggi salvati" title="Viaggi salvati" onclick="navigateTab('salvati')"><span class="header-icon">📂</span><span>Viaggi salvati</span></button><button type="button" aria-label="Apri Impostazioni" title="Apri Impostazioni" onclick="navigateTab('dati')"><span class="header-icon">⚙️</span><span>Impostazioni</span></button></div></header>
 <div id="offlineStatus" class="offline-status np" role="status" aria-live="polite" hidden>Sei offline: puoi consultare e modificare i dati già salvati. Ricerca, Gemini, meteo e servizi cartografici richiedono una connessione.</div>
 <div class="offline-status np" id="saveStatus" role="status" aria-live="polite" hidden></div><nav id="nav" aria-label="Sezioni principali"></nav><p id="navHint" class="nav-hint" role="status" aria-live="polite" hidden></p><main id="m"></main><div id="pr"></div><div id="toast" class="np" role="status" aria-live="polite" hidden></div>
@@ -466,28 +465,28 @@ function syncPersistentStorageStatus(){const el=$('persistentStorageStatus');if(
 async function maybeRequestStoragePersistence(){if(persistentStorageAttempted||!storeReady||storageFailed||!Object.values(library).some(item=>tripHasData(item.data)))return;persistentStorageAttempted=true;if(!window.isSecureContext||!navigator.storage?.persisted||!navigator.storage?.persist){persistentStorageState='unsupported';syncPersistentStorageStatus();return}persistentStorageState='checking';syncPersistentStorageStatus();try{const granted=await navigator.storage.persisted()||await navigator.storage.persist();persistentStorageState=granted?'granted':'denied'}catch(error){persistentStorageState='error'}syncPersistentStorageStatus()}
 
 let creationMethod=null,creationPanelOpen=false,moveDayContext=null,addStopDay=null;
-async function startItineraryCreation(){flushScheduledSave();if(!(await ensureDestination()))return;if(!nDays()){toast('Imposta date di partenza e ritorno valide.');$('d1')?.focus();return}syncDays();creationMethod=null;creationPanelOpen=true;itineraryMode='prepare';itineraryView='plan';navigateTab('itin',{scroll:true})}
+async function startItineraryCreation(){flushScheduledSave();if(!(await ensureDestination()))return;if(!nDays()){toast('Imposta date di partenza e ritorno valide.');$('d1')?.focus();return}syncDays();creationMethod=null;creationPanelOpen=true;itineraryMode='prepare';itineraryView='plan';navigateTab('itin',{scroll:true,keepItineraryMode:true})}
 async function quickStartItinerary(method){
  if(busy||pendingOperations){toast('Attendi il completamento dell’operazione in corso.');return}
  flushScheduledSave();
  if(!(await ensureDestination()))return;
  if(!nDays()){toast('Imposta date di partenza e ritorno valide.');$('d1')?.focus();return}
  syncDays();
- if(pendingItineraryImport){navigateTab('itin',{scroll:true});toast('Conferma o scarta prima la proposta già aperta.');return}
+ if(pendingItineraryImport){itineraryMode='prepare';itineraryView='plan';navigateTab('itin',{scroll:true,keepItineraryMode:true});toast('Conferma o scarta prima la proposta già aperta.');return}
  itineraryMode='prepare';itineraryView='plan';
  if(method==='generate'){
   if(!localStorage.getItem(AK)){openGeminiSetup();return}
-  creationMethod='generate';creationPanelOpen=true;navigateTab('itin',{scroll:true});
+  creationMethod='generate';creationPanelOpen=true;navigateTab('itin',{scroll:true,keepItineraryMode:true});
   await genAI();
   return;
  }
  if(method==='import'){
-  creationMethod='import';creationPanelOpen=true;navigateTab('itin',{scroll:true});
+  creationMethod='import';creationPanelOpen=true;navigateTab('itin',{scroll:true,keepItineraryMode:true});
   scrollTourOrTarget('#trip-tool-import');
   return;
  }
  if(method==='manual'){
-  creationMethod='manual';creationPanelOpen=false;navigateTab('itin',{scroll:true});
+  creationMethod='manual';creationPanelOpen=false;navigateTab('itin',{scroll:true,keepItineraryMode:true});
   openAddStop(Math.min(itineraryDay||0,Math.max(0,nDays()-1)));
   return;
  }
@@ -605,7 +604,7 @@ function selectAllItineraryDays(){rememberItineraryPosition();itineraryAllDays=t
 window.addEventListener('scroll',()=>{if(tab!=='itin'||restoringItinerary)return;clearTimeout(itineraryScrollTimer);itineraryScrollTimer=setTimeout(rememberItineraryPosition,180)},{passive:true});
 window.addEventListener('pagehide',rememberItineraryPosition);
 
- function navigateTab(next,{replace=false,scroll=false}={}){if(!VALID_TABS.includes(next))return;rememberItineraryPosition();flushScheduledSave();if(next==='itin'&&tab!=='itin')initializeItineraryMode();tab=next;try{localStorage.setItem('tp_last_tab',next)}catch(e){}rememberAppScreen();try{const url=new URL(location.href);url.searchParams.set('tab',next);history[replace?'replaceState':'pushState']({tripPlannerTab:next},'',url)}catch(e){}render();if(next==='itin'&&!scroll)restoreItineraryPosition();else if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
+ function navigateTab(next,{replace=false,scroll=false,keepItineraryMode=false}={}){if(!VALID_TABS.includes(next))return;rememberItineraryPosition();flushScheduledSave();if(next==='itin'&&tab!=='itin'&&!keepItineraryMode)initializeItineraryMode();tab=next;try{localStorage.setItem('tp_last_tab',next)}catch(e){}rememberAppScreen();try{const url=new URL(location.href);url.searchParams.set('tab',next);history[replace?'replaceState':'pushState']({tripPlannerTab:next},'',url)}catch(e){}render();if(next==='itin'&&!scroll)restoreItineraryPosition();else if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
 
 function rememberAppScreen(){if(!storeReady||!activeId)return;try{sessionStorage.setItem('imv_screen',JSON.stringify({tab,activeId}))}catch(e){}}
 const openingUpdateStamp=Number(new URL(location.href).searchParams.get('_appupdate'));
@@ -1184,7 +1183,10 @@ async function searchLocationEditor(automatic=false){
 function selectLocationCandidate(index){const editor=locationEditor,point=editor?.results?.[index];if(!point||!editorStillCurrent(editor))return;editor.candidate=point;$('locationResults').innerHTML=`<p><b>Posizione da applicare</b><br>${E(point.addr||point.n)}<br>Coordinate: ${E(point.lat)}, ${E(point.lon)}</p><p><a href="${E(mapsUrl(point))}" target="_blank" rel="noopener">Controlla posizione in Maps</a></p><p class="mu">${editor.common?'La correzione vale per tutte le giornate.':'La correzione riguarda solo questo luogo.'}</p>`;$('locationApply').disabled=false}
 function applyLocationEditor(){const editor=locationEditor,point=editor?.candidate;if(!point)return;if(!editorStillCurrent(editor)){alert('Il viaggio è cambiato. Chiudi la finestra e ripeti la correzione.');return}const before=structuredClone(S);
  if(editor.kind==='stop')applyStopLocation(editor.stop,point);
- else{for(const day of editor.days){day.startPlace=editor.manualCoordinates?(day.startPlace||'Partenza inserita manualmente'):editor.inputValue;day.startPoint={n:day.startPlace,addr:point.addr||editor.inputValue,lat:+point.lat,lon:+point.lon,locationConfirmed:true,...(editor.manualCoordinates?{manualCoordinates:true}:{})};const i=S.days.indexOf(day);dayStartLookupTokens[i]=(dayStartLookupTokens[i]||0)+1;delete dayStartCandidates[i]}}
+ else{
+  for(const day of editor.days){day.startPlace=editor.manualCoordinates?(day.startPlace||'Partenza inserita manualmente'):editor.inputValue;day.startPoint={n:day.startPlace,addr:point.addr||editor.inputValue,lat:+point.lat,lon:+point.lon,locationConfirmed:true,...(editor.manualCoordinates?{manualCoordinates:true}:{})};const i=S.days.indexOf(day);dayStartLookupTokens[i]=(dayStartLookupTokens[i]||0)+1;delete dayStartCandidates[i]}
+  if(editor.common&&Array.isArray(S.lodgings)&&S.lodgings.length===1){const l=S.lodgings[0];if(!editor.manualCoordinates&&editor.inputValue)l.name=editor.inputValue;l.addr=point.addr||l.addr||'';l.lat=+point.lat;l.lon=+point.lon}
+ }
  closeLocationEditor();save();rememberItineraryUndo(before,'correzione della posizione');render();
 }
 function parseMapCoordinates(value){const text=String(value||'').replace(/%2c/ig,','),match=text.match(/@\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/)||text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)||text.match(/[?&]query=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)(?:&|$)/i)||text.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*$/);if(!match)return null;const lat=Number(match[1]),lon=Number(match[2]);return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null}
@@ -1966,8 +1968,9 @@ function applyImportedBookings(){
  const picked=ctx.rows.filter(r=>r.selected);
  if(!picked.length){toast('Seleziona almeno una voce.');return}
  if(!Array.isArray(S.bookingSchedule))S.bookingSchedule=[];
- for(const r of picked){if(S.bookingSchedule.length>=50)break;S.bookingSchedule.push({urgency:r.urgency,title:r.title,notes:r.notes,link:r.link,done:r.done})}
- closeBookingImport();save();renderPrepSection('bookingScheduleGroup');toast(`Aggiunte ${picked.length} voci allo scadenziario.`);
+ let added=0;
+ for(const r of picked){if(S.bookingSchedule.length>=50)break;S.bookingSchedule.push({urgency:r.urgency,title:r.title,notes:r.notes,link:r.link,done:r.done});added++}
+ closeBookingImport();save();renderPrepSection('bookingScheduleGroup');toast(added<picked.length?`Aggiunte ${added} voci allo scadenziario (limite massimo 50 raggiunto).`:`Aggiunte ${added} voci allo scadenziario.`);
 }
 
 /* 3B. Suggerimenti AI opzionali per Dove mangiare e Consigli da locale (con anteprima) */
@@ -2536,7 +2539,7 @@ function renderOfflineSvgDayMap(canvas,data,state){
  });
  const dots=[];
  data.starts.forEach(p=>{const[x,y]=proj(p);dots.push(`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="#1e3a5f" stroke="#fff" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">P</text><title>Partenza: ${E(p.label)}</title></g>`)});
- data.stops.forEach(p=>{const[x,y]=proj(p),fill=p.done?'#527a6e':p.warn?'#b45309':dayColor(p.dayIndex);dots.push(`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="${fill}" stroke="#fff" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">${E(p.label)}</text><text x="${(x+16).toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#203247" font-size="11" font-weight="600">${E(p.name.slice(0,22))}</text><title>${E(p.t?p.t+' · ':'')}${E(p.name)}</title></g>`)});
+ data.stops.forEach(p=>{const[x,y]=proj(p),fill=p.done?'#527a6e':p.warn?'#b45309':dayColor(p.dayIndex),flip=x>W-170,lx=flip?x-16:x+16,anchor=flip?'end':'start';dots.push(`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="${fill}" stroke="#fff" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">${E(p.label)}</text><text x="${lx.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="#203247" font-size="11" font-weight="600">${E(p.name.slice(0,22))}</text><title>${E(p.t?p.t+' · ':'')}${E(p.name)}</title></g>`)});
  if(state.showAlts)data.alternatives.forEach(a=>{const[x,y]=proj(a);dots.push(`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">A</text><title>Alternativa: ${E(a.name)}</title></g>`)});
  const approxKm=distanceKm({lat:minLat,lon:minLon},{lat:maxLat,lon:maxLon});
  canvas.innerHTML=`<svg class="map-svg-box" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mappa schematica offline delle tappe"><rect width="${W}" height="${H}" fill="#eef6f8"/>${polylines.join('')}${dots.join('')}<text x="12" y="${H-12}" fill="#526779" font-size="11">N ↑ · Area coperta ~${approxKm!=null?approxKm.toFixed(1):'0.0'} km</text></svg>`;

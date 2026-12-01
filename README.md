@@ -43,7 +43,6 @@ Il manifest e il service worker usano percorsi relativi. Il manuale PDF è parte
   - Salvataggio automatico IndexedDB nel browser, senza sincronizzazione tra dispositivi. Backup e importazione JSON restano disponibili nei *Viaggi salvati*.
   - Dopo un salvataggio con dati di viaggio l’app richiede, quando disponibile, l’archiviazione persistente (*Impostazioni → App e aggiornamenti*).
   - Chiavi Gemini (con rilevamento automatico del modello testuale compatibile) e OpenRouteService sono facoltative, conservate solo nel browser e non incluse nel backup.
-- **Statistiche anonime (privacy)**: l’app carica lo script opzionale di statistiche aggregate Umami (`cloud.umami.is`), senza mai inviare dati dei viaggi o chiavi. Puoi disattivarlo in qualsiasi momento da *Impostazioni → App e aggiornamenti*.
 
 ## Offline e limiti
 L’app già caricata può consultare e modificare i dati locali, usare la mappa schematica offline, preparare testi da condividere, importare lo scadenziario dalle tappe e confrontare alternative con coordinate senza servizi esterni. Invio messaggi, Google Maps, mappa stradale OpenStreetMap, ricerche, nuovi dati meteo, aggiornamenti e Gemini richiedono Internet o dipendono da servizi esterni. Audio e schermo acceso dipendono dal dispositivo; ascolto a schermo bloccato non garantito.
