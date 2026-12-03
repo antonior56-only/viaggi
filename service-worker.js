@@ -1,88 +1,74 @@
-const CACHE_PREFIX = 'trip-planner-shell-';
-const CACHE_NAME = CACHE_PREFIX + '83';
-const CORE_SHELL = ['./', './index.html'];
+const CACHE_VERSION = "v22";
+const CACHE_PREFIX = "eventi-citta-shell-";
+const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+const MAIN_PAGE = "./index.html";
+const REQUIRED_SHELL = [MAIN_PAGE, "./app.css", "./app.js"];
 const OPTIONAL_SHELL = [
-  './manifest.webmanifest',
-  './icons/apple-touch-icon.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './Manuale_utente_I_miei_viaggi.pdf',
+  "./manifest.webmanifest",
+  "./manuale.html",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png"
 ];
+const CACHEABLE_CDN_ORIGINS = new Set(["https://unpkg.com"]);
 
-async function cacheFresh(cache, url) {
-  const response = await fetch(new Request(url, { cache: 'reload' }));
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} per ${url}`);
-  }
-  await cache.put(url, response);
-}
-
-self.addEventListener('install', event => {
+self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(CORE_SHELL.map(url => cacheFresh(cache, url)));
-    await Promise.allSettled(OPTIONAL_SHELL.map(url => cacheFresh(cache, url)));
-    await self.skipWaiting();
+    await cache.addAll(REQUIRED_SHELL);
+    await Promise.all(OPTIONAL_SHELL.map(url => cache.add(url).catch(() => {})));
   })());
 });
 
-self.addEventListener('activate', event => {
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
+    const names = await caches.keys();
     await Promise.all(
-      keys
-        .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-        .map(key => caches.delete(key))
+      names
+        .filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+        .map(name => caches.delete(name))
     );
     await self.clients.claim();
   })());
 });
 
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-self.addEventListener('fetch', event => {
+self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const isSameOrigin = url.origin === self.location.origin;
+  const isLeafletCdn = CACHEABLE_CDN_ORIGINS.has(url.origin) && url.pathname.startsWith("/leaflet@");
+  if (!isSameOrigin && !isLeafletCdn) return;
 
-  if (url.pathname.endsWith('/app-version.json')) {
-    event.respondWith(fetch(request, { cache: 'no-store' }));
+  if (isSameOrigin && request.mode === "navigate") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+        return response;
+      } catch {
+        return (await cache.match(request)) || (await cache.match(MAIN_PAGE));
+      }
+    })());
     return;
   }
 
-  if (request.mode === 'navigate') {
-    const forceReload = url.searchParams.has('_appupdate');
-    event.respondWith(
-      fetch(forceReload ? new Request(request.url, { cache: 'reload' }) : request)
-        .then(response => {
-          if (response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            event.waitUntil(
-              caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy))
-            );
-          }
-          return response;
-        })
-        .catch(() => caches.match('./index.html').then(hit => hit || caches.match('./')))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok && response.type === 'basic') {
-        const copy = response.clone();
-        event.waitUntil(
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy))
-        );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response.ok || response.type === "opaque") {
+        await cache.put(request, response.clone()).catch(() => {});
       }
       return response;
-    }))
-  );
+    } catch {
+      return Response.error();
+    }
+  })());
 });

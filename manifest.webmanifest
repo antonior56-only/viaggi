@@ -1,15 +1,14 @@
 {
   "id": "./",
-  "name": "I miei viaggi",
-  "short_name": "I miei viaggi",
-  "description": "Pianifica viaggi e itinerari giorno per giorno",
   "lang": "it",
-  "start_url": "./",
-  "scope": "./",
+  "name": "Eventi in Città",
+  "short_name": "Eventi",
+  "description": "Cerca e organizza eventi nella tua città.",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f3f6f3",
-  "theme_color": "#f2f8ff",
+  "background_color": "#f4f7fb",
+  "theme_color": "#2563eb",
+  "scope": "./",
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -22,12 +21,7 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
-  ]
+  ],
+  "start_url": "./"
 }
